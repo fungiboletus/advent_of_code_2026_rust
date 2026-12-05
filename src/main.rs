@@ -3,8 +3,8 @@ use std::fmt::Display;
 
 mod day_01;
 mod day_02;
-// mod day_03;
-// mod day_04;
+mod day_03;
+mod day_04;
 // mod day_05;
 // mod day_06;
 // mod day_07;
@@ -59,8 +59,8 @@ macro_rules! execute_days {
 fn main() {
     execute_days!("01");
     execute_days!("02");
-    // execute_days!("03");
-    // execute_days!("04");
+    execute_days!("03");
+    execute_days!("04");
     // execute_days!("05");
     // execute_days!("06");
     // execute_days!("07");
