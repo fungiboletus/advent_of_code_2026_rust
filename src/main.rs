@@ -1,12 +1,14 @@
 use paste::paste;
 use std::fmt::Display;
 
+mod utils;
+
 mod day_01;
 mod day_02;
 mod day_03;
 mod day_04;
 mod day_05;
-// mod day_06;
+mod day_06;
 // mod day_07;
 // mod day_08;
 // mod day_09;
@@ -62,7 +64,7 @@ fn main() {
     execute_days!("03");
     execute_days!("04");
     execute_days!("05");
-    // execute_days!("06");
+    execute_days!("06");
     // execute_days!("07");
     // execute_days!("08");
     // execute_days!("09");

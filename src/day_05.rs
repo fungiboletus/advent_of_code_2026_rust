@@ -24,6 +24,8 @@ use nom::{
     sequence::delimited,
 };
 
+use crate::utils::assert_no_data_left;
+
 #[derive(Debug, Clone)]
 enum Button {
     AppendsDigit { digit: u8 },
@@ -141,7 +143,8 @@ fn parse_input_data(data: &str) -> IResult<&str, Vec<Button>> {
 }
 
 pub fn day_05_part_1(data: &str) -> i64 {
-    let (_, data) = parse_input_data(data).expect("Failed to parse input data");
+    let (remaining, data) = parse_input_data(data).expect("Failed to parse input data");
+    assert_no_data_left(remaining);
 
     // Max achievable number, considering 3 button presses
     const MAX_NUMBER: i64 = 999;
@@ -179,7 +182,8 @@ pub fn day_05_part_1(data: &str) -> i64 {
 }
 
 pub fn day_05_part_2(data: &str) -> i64 {
-    let (_, data) = parse_input_data(data).expect("Failed to parse input data");
+    let (remaining, data) = parse_input_data(data).expect("Failed to parse input data");
+    assert_no_data_left(remaining);
 
     // Max achievable number, considering at most 4 digits
     const MAX_NUMBER: i64 = 9999;

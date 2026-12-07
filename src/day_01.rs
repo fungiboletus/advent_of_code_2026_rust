@@ -1,12 +1,15 @@
 use nom::{IResult, Parser, character::complete::line_ending, multi::separated_list0};
 
+use crate::utils::assert_no_data_left;
+
 fn parse_input_data(data: &str) -> IResult<&str, Vec<usize>> {
     separated_list0(line_ending, nom::character::complete::usize).parse(data)
 }
 
 // Not the most elegant, but I wanted to have it in O(n)
 pub fn day_01_part_1(data: &str) -> i64 {
-    let (_, data) = parse_input_data(data).expect("Failed to parse input data");
+    let (remaining, data) = parse_input_data(data).expect("Failed to parse input data");
+    assert_no_data_left(remaining);
 
     const MAX_NUMBER: usize = 1000;
     let mut counters: [usize; MAX_NUMBER] = [0; MAX_NUMBER];
@@ -47,7 +50,8 @@ pub fn day_01_part_1(data: &str) -> i64 {
 }
 
 pub fn day_01_part_2(data: &str) -> i64 {
-    let (_, data) = parse_input_data(data).expect("Failed to parse input data");
+    let (remaining, data) = parse_input_data(data).expect("Failed to parse input data");
+    assert_no_data_left(remaining);
 
     const MAX_NUMBER: usize = 1000;
     let mut counters: [usize; MAX_NUMBER] = [0; MAX_NUMBER];

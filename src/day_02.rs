@@ -8,6 +8,8 @@ use nom::{
     IResult, Parser, branch::alt, character::complete::char, combinator::value, multi::many0,
 };
 
+use crate::utils::assert_no_data_left;
+
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum ColourfulWaypoint {
@@ -61,13 +63,15 @@ fn compute_total_distance(waypoints: &[ColourfulWaypoint]) -> usize {
 }
 
 pub fn day_02_part_1(data: &str) -> i64 {
-    let (_, data) = parse_input_data(data).expect("Failed to parse input data");
+    let (remaining, data) = parse_input_data(data).expect("Failed to parse input data");
+    assert_no_data_left(remaining);
 
     compute_total_distance(&data) as i64
 }
 
 pub fn day_02_part_2(data: &str) -> i64 {
-    let (_, data) = parse_input_data(data).expect("Failed to parse input data");
+    let (remaining, data) = parse_input_data(data).expect("Failed to parse input data");
+    assert_no_data_left(remaining);
 
     let mut counters: [usize; COLOURS_COUNT] = [0; COLOURS_COUNT];
     for waypoint in data {

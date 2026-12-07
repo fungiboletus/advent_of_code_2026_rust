@@ -14,6 +14,8 @@ use nom::{
 };
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 
+use crate::utils::assert_no_data_left;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Cell {
     Tree,
@@ -34,7 +36,8 @@ fn parse_input_data(data: &str) -> IResult<&str, Array2<Cell>> {
 }
 
 pub fn day_03_part_1(data: &str) -> i64 {
-    let (_, data) = parse_input_data(data).expect("Failed to parse input data");
+    let (remaining, data) = parse_input_data(data).expect("Failed to parse input data");
+    assert_no_data_left(remaining);
 
     let (width, height) = data.dim();
     assert_eq!(width, height, "It should be a square");
@@ -57,7 +60,8 @@ pub fn day_03_part_1(data: &str) -> i64 {
 }
 
 pub fn day_03_part_2(data: &str) -> i64 {
-    let (_, data) = parse_input_data(data).expect("Failed to parse input data");
+    let (remaining, data) = parse_input_data(data).expect("Failed to parse input data");
+    assert_no_data_left(remaining);
 
     let (width, height) = data.dim();
     assert_eq!(width, height, "It should be a square");

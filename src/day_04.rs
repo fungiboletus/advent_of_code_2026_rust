@@ -23,6 +23,8 @@ use nom::{
 };
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 
+use crate::utils::assert_no_data_left;
+
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Colour {
@@ -87,7 +89,8 @@ fn smallest_period(barcode: &[Colour]) -> usize {
 }
 
 pub fn day_04_part_1(data: &str) -> i64 {
-    let (_, data) = parse_input_data(data).expect("Failed to parse input data");
+    let (remaining, data) = parse_input_data(data).expect("Failed to parse input data");
+    assert_no_data_left(remaining);
 
     data.par_iter()
         .map(|barcode| smallest_period(barcode))
