@@ -26,6 +26,14 @@
     I have to admit that after this, I went to reddit to the solution thread and asked an LLM
     to tell me the trick without spoiling too much. I don't think I would have found the trick
     by myself.
+
+    I am still struggling as much as before working with grids, but I managed somewhat,
+    though I have to admit that I did most of the debugging using modern tools because
+    I don't really enjoy debugging when it's past bed time.
+
+    Overall, it has been a good day with a lot of ugly code but it runs okay
+    and I feel ownership and accomplishment, though I had to get the hint about
+    how to destroy the grids from the corners in part 1, and I guessed part 2.
 */
 
 use std::collections::{BTreeSet, HashSet};
@@ -193,15 +201,17 @@ pub fn day_06_part_1(data: &str) -> i64 {
     nearest_id as i64
 }*/
 
-pub fn day_06_part_1(data: &str) -> i64 {
-    let (remaining, data) = parse_instructions(data).expect("Failed to parse input data");
-    assert_no_data_left(remaining);
+struct BuildDataResult {
+    all_ids: Vec<usize>,
+    connections_map: [Vec<usize>; MAX_ID],
+}
 
+fn build_data(data: &Vec<(usize, Vec<usize>)>) -> BuildDataResult {
     let mut connections_map: [Vec<usize>; MAX_ID] = [const { Vec::new() }; MAX_ID];
 
     // Actually, it seems that all IDs are there from 1 to max_ids, except the last one that is
     // 2026
-    let mut all_ids: Vec<usize> = data
+    let all_ids: Vec<usize> = data
         .iter()
         // Mine
         /*.flat_map(|instruction_line| {
@@ -237,6 +247,21 @@ pub fn day_06_part_1(data: &str) -> i64 {
         connections_map[id_b].push(id_a);
     }
 
+    BuildDataResult {
+        all_ids,
+        connections_map,
+    }
+}
+
+pub fn day_06_part_1(data: &str) -> i64 {
+    let (remaining, data) = parse_instructions(data).expect("Failed to parse input data");
+    assert_no_data_left(remaining);
+
+    let BuildDataResult {
+        mut all_ids,
+        mut connections_map,
+    } = build_data(&data);
+
     loop {
         let nb_ids = all_ids.len();
         if nb_ids == 1 {
@@ -271,11 +296,207 @@ pub fn day_06_part_1(data: &str) -> i64 {
     }
 }
 
+fn top_most_left_connection(
+    untouched_connections_map: &[Vec<usize>; MAX_ID],
+    coordinates: &[(usize, usize); MAX_ID],
+    id: usize,
+) -> (usize, usize) {
+    untouched_connections_map[id]
+        .iter()
+        .map(|&n| coordinates[n])
+        .min()
+        .unwrap_or((usize::MAX, usize::MAX))
+}
+
+fn find_next_side(
+    connections_map: &[Vec<usize>; MAX_ID],
+    untouched_connections_map: &[Vec<usize>; MAX_ID],
+    coordinates: &[(usize, usize); MAX_ID],
+    previous: usize,
+    current: usize,
+) -> (usize, bool) {
+    let connections = &connections_map[current];
+    let next = connections
+        .iter()
+        /*.find(|&id| {
+            let len = connections_map[*id].len();
+            (len == 2 || len == 3) && *id != previous
+        })*/
+        .filter(|&id| {
+            let len = connections_map[*id].len();
+            (len == 2 || len == 3) && *id != previous
+        })
+        .min_by_key(|&id| top_most_left_connection(&untouched_connections_map, coordinates, *id))
+        .expect("We must find a next side");
+    (*next, connections_map[*next].len() == 2)
+}
+
 pub fn day_06_part_2(data: &str) -> i64 {
     let (remaining, data) = parse_instructions(data).expect("Failed to parse input data");
     assert_no_data_left(remaining);
 
-    42
+    let BuildDataResult {
+        mut all_ids,
+        mut connections_map,
+    } = build_data(&data);
+
+    let nb_ids = all_ids.len();
+    assert!(nb_ids >= 4);
+
+    let untouched_connections_map = connections_map.clone();
+    // col, row
+    let mut coordinates: [(usize, usize); MAX_ID] = [(usize::MAX, usize::MAX); MAX_ID];
+
+    let mut row = 0_usize;
+    let mut col = 0_usize;
+
+    // right, down, left, up
+    const DIRECTIONS: [(isize, isize); 4] = [(0, 1), (1, 0), (0, -1), (-1, 0)];
+
+    loop {
+        // find the first connection with 2 other connections, a corner
+        //let Some(&top_left_corner) = all_ids.iter().find(|&id| connections_map[*id].len() == 2)
+        let Some(&top_left_corner) = all_ids
+            .iter()
+            .filter(|&id| connections_map[*id].len() == 2)
+            .min_by_key(|&id| {
+                top_most_left_connection(&untouched_connections_map, &coordinates, *id)
+            })
+        else {
+            assert_eq!(all_ids.len(), 1, "Only one left");
+            coordinates[all_ids[0]] = (row, col);
+            break;
+        };
+
+        let mut handled: Vec<usize> = Vec::with_capacity(4 + (all_ids.len().isqrt() - 2) * 4);
+
+        coordinates[top_left_corner] = (row, col);
+        handled.push(top_left_corner);
+
+        let mut direction_index = 0;
+        let mut previous = usize::MAX; // just an invalid index to start
+        let mut current = top_left_corner;
+
+        loop {
+            let (next, is_corner) = find_next_side(
+                &connections_map,
+                &untouched_connections_map,
+                &coordinates,
+                previous,
+                current,
+            );
+            previous = current;
+            current = next;
+            let (row_inc, col_inc) = DIRECTIONS[direction_index];
+            row = (row as isize + row_inc) as usize;
+            col = (col as isize + col_inc) as usize;
+            coordinates[current] = (row, col);
+            handled.push(current);
+
+            if is_corner {
+                direction_index += 1;
+                // We found back the first corner
+                if direction_index == 4 {
+                    col += 1;
+                    row += 1;
+                    break;
+                }
+            }
+        }
+
+        // O(n²) but handled is small, so should be faster than a hashset in practice
+        all_ids.retain(|id| !handled.contains(id));
+        for connections in connections_map.iter_mut() {
+            connections.retain(|id| !handled.contains(id));
+        }
+    }
+
+    const PROBLEM_ID_1: (isize, isize) = (47, 30);
+    const PROBLEM_ID_2: (isize, isize) = (29, 59);
+    const PROBLEM_ID_3: (isize, isize) = (56, 35);
+    const PROBLEM_TARGET_ID: usize = 2026;
+
+    const EXAMPLE_ID_1: (isize, isize) = (11, 20);
+    const EXAMPLE_ID_2: (isize, isize) = (10, 22);
+    const EXAMPLE_ID_3: (isize, isize) = (12, 20);
+    const EXAMPLE_TARGET_ID: usize = 7;
+    let position_id_1: (isize, isize);
+    let position_id_2: (isize, isize);
+    let position_id_3: (isize, isize);
+    let target_id: usize;
+    // If we are dealing with the example, quick hack
+    if data.len() < 10 {
+        position_id_1 = EXAMPLE_ID_1;
+        position_id_2 = EXAMPLE_ID_2;
+        position_id_3 = EXAMPLE_ID_3;
+        target_id = EXAMPLE_TARGET_ID;
+    } else {
+        position_id_1 = PROBLEM_ID_1;
+        position_id_2 = PROBLEM_ID_2;
+        position_id_3 = PROBLEM_ID_3;
+        target_id = PROBLEM_TARGET_ID;
+    }
+
+    // (x, y), (x,-y), (-x, y), (-x, -y), and (y, x), (y,-x), (-y,x), (-y, -x)
+    // (negate a, negate b, swap)
+    const ALTERNATIVE_GRID_MODS: [(bool, bool, bool); 8] = [
+        (false, false, false), // x, y
+        (false, true, false),  // x, -y
+        (true, false, false),  // -x, y
+        (true, true, false),   // -x, -y
+        (false, false, true),  // y, x
+        (false, true, true),   // y, -x
+        (true, false, true),   // -y, x
+        (true, true, true),    // -y, -x
+    ];
+
+    fn apply_grid_mod(coordinates: (usize, usize), grid_mod: (bool, bool, bool)) -> (isize, isize) {
+        let (negate_a, negate_b, swap_a_b) = grid_mod;
+        let (row, col) = coordinates;
+        let mut row = row as isize;
+        let mut col = col as isize;
+
+        if swap_a_b {
+            std::mem::swap(&mut row, &mut col);
+        }
+
+        if negate_a {
+            row = -row;
+        }
+        if negate_b {
+            col = -col;
+        }
+
+        (row, col)
+    }
+
+    let (row_id_1, col_id_1) = position_id_1;
+    let (row_id_2, col_id_2) = position_id_2;
+    let (row_id_3, col_id_3) = position_id_3;
+    /*let row_offset_1_and_2 = row_id_1 - row_id_2;
+    let row_offset_2_*/
+    for grid_mod in &ALTERNATIVE_GRID_MODS {
+        let (grid_row_id_1, grid_col_id_1) = apply_grid_mod(coordinates[1], *grid_mod);
+        let (grid_row_id_2, grid_col_id_2) = apply_grid_mod(coordinates[2], *grid_mod);
+        let (grid_row_id_3, grid_col_id_3) = apply_grid_mod(coordinates[3], *grid_mod);
+
+        let row_offset = row_id_1 - grid_row_id_1;
+        let col_offset = col_id_1 - grid_col_id_1;
+
+        if row_id_2 == grid_row_id_2 + row_offset
+            && col_id_2 == grid_col_id_2 + col_offset
+            && row_id_3 == grid_row_id_3 + row_offset
+            && col_id_3 == grid_col_id_3 + col_offset
+        {
+            let target_coordinates = coordinates[target_id];
+            let (mut target_row, mut target_col) = apply_grid_mod(target_coordinates, *grid_mod);
+            target_row += row_offset;
+            target_col += col_offset;
+            return (target_row * 1000 + target_col) as i64;
+        }
+    }
+
+    unreachable!("Hopefully");
 }
 
 #[cfg(test)]
@@ -297,6 +518,6 @@ mod tests {
 
     #[test]
     fn test_day_06_part_2() {
-        assert_eq!(day_06_part_2(EXAMPLE), 1222);
+        assert_eq!(day_06_part_2(EXAMPLE), 12022);
     }
 }
