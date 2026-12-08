@@ -331,7 +331,7 @@ fn find_next_side(
     (*next, connections_map[*next].len() == 2)
 }
 
-pub fn day_06_part_2(data: &str) -> i64 {
+pub fn day_06_part_2(data: &str) -> String {
     let (remaining, data) = parse_instructions(data).expect("Failed to parse input data");
     assert_no_data_left(remaining);
 
@@ -492,7 +492,7 @@ pub fn day_06_part_2(data: &str) -> i64 {
             let (mut target_row, mut target_col) = apply_grid_mod(target_coordinates, *grid_mod);
             target_row += row_offset;
             target_col += col_offset;
-            return (target_row * 1000 + target_col) as i64;
+            return format!("{target_row},{target_col}");
         }
     }
 
@@ -518,6 +518,6 @@ mod tests {
 
     #[test]
     fn test_day_06_part_2() {
-        assert_eq!(day_06_part_2(EXAMPLE), 12022);
+        assert_eq!(day_06_part_2(EXAMPLE), "12,22");
     }
 }
