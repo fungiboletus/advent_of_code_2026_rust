@@ -12,7 +12,7 @@ mod day_06;
 mod day_07;
 mod day_08;
 mod day_09;
-// mod day_10;
+mod day_10;
 // mod day_11;
 // mod day_12;
 
@@ -68,7 +68,7 @@ fn main() {
     execute_days!("07");
     execute_days!("08");
     execute_days!("09");
-    // execute_days!("10");
+    execute_days!("10");
     // execute_days!("11");
     // execute_days!("12");
     // execute_days!("01", "02", "03", "04", "05", "06", "07");

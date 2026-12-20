@@ -11,6 +11,8 @@ dependencies = [
  "nom",
  "paste",
  "rayon",
+ "rustc-hash",
+ "smallvec 2.0.0-rc.2",
 ]
 
 [[package]]
@@ -253,6 +255,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustc-hash"
+version = "2.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2af34bff64b5830c0d8e220b4e63492bc310b6abc7a97cd7dd4e28899b98ffbf"
+
+[[package]]
 name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -271,6 +279,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
 
 [[package]]
+name = "smallvec"
+version = "2.0.0-rc.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7a784416d9915883ea3a13b38e8a049baa8cfc666ff1f20e46e3878cabccc74c"
+
+[[package]]
 name = "sprs"
 version = "0.11.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -279,7 +293,7 @@ dependencies = [
  "ndarray",
  "num-complex",
  "num-traits",
- "smallvec",
+ "smallvec 1.16.7",
 ]
 
 [[package]]
