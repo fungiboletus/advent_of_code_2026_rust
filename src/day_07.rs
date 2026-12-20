@@ -15,8 +15,15 @@
     I tried simpler algorithms with a few rules and opposite rules, without success first.
 
     The star won't be grabbed for a little while.
+
+    -- Part 2 days later:
+    Done it with microlp.
+    I struggled and cheated for the equation on the between.
+    Also had to switch from integer vars to vars, otherwise
+    it was extremely slow.
+
 */
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, VecDeque, hash_map::Entry};
 
 use nom::{
     IResult, Parser,
@@ -285,12 +292,99 @@ pub fn day_07_part_1(data: &str) -> String {
     }
 }*/
 
-pub fn day_07_part_2(_data: &str) -> String {
-    return "todo".to_string();
-    /*let (remaining, data) = parse_input_data(data).expect("Failed to parse input data");
+pub fn day_07_part_2(data: &str) -> String {
+    let (remaining, data) = parse_input_data(data).expect("Failed to parse input data");
+    use microlp::{ComparisonOp, OptimizationDirection, Problem, Variable};
+    let mut problem_row = Problem::new(OptimizationDirection::Minimize);
+    let mut problem_col = Problem::new(OptimizationDirection::Minimize);
     assert_no_data_left(remaining);
 
-    let mut locations_map: HashMap<&str, Vec<Location>> = HashMap::new();
+    const MIN_POS: f64 = -32768.0;
+    const MAX_POS: f64 = 32768.0;
+
+    let mut variables: HashMap<&str, (Variable, Variable)> = HashMap::new();
+
+    let mut add_variable_if_not_exist = |name| {
+        if let Entry::Vacant(entry) = variables.entry(name) {
+            let variable_row = problem_row.add_var(0.0, (MIN_POS, MAX_POS));
+            let variable_col = problem_col.add_var(0.0, (MIN_POS, MAX_POS));
+            entry.insert((variable_row, variable_col));
+        }
+    };
+
+    for location in data.iter() {
+        match location {
+            Location::Exact { name, position: _ } => {
+                add_variable_if_not_exist(name);
+            }
+            Location::Between { name, a, b } => {
+                add_variable_if_not_exist(name);
+                add_variable_if_not_exist(a);
+                add_variable_if_not_exist(b);
+            }
+            Location::From {
+                name,
+                from,
+                offset: _,
+            } => {
+                add_variable_if_not_exist(name);
+                add_variable_if_not_exist(from);
+            }
+        }
+    }
+
+    for location in data.iter() {
+        match location {
+            Location::Exact { name, position } => {
+                let x = variables[name];
+                problem_row.add_constraint(&[(x.0, 1.0)], ComparisonOp::Eq, position.0 as f64);
+                problem_col.add_constraint(&[(x.1, 1.0)], ComparisonOp::Eq, position.1 as f64);
+            }
+            Location::Between { name, a, b } => {
+                let x = variables[name];
+                let a = variables[a];
+                let b = variables[b];
+                problem_row.add_constraint(
+                    &[(a.0, 1.0), (b.0, 1.0), (x.0, -2.0)],
+                    ComparisonOp::Eq,
+                    0.0,
+                );
+                problem_col.add_constraint(
+                    &[(a.1, 1.0), (b.1, 1.0), (x.1, -2.0)],
+                    ComparisonOp::Eq,
+                    0.0,
+                );
+            }
+            Location::From { name, from, offset } => {
+                let x = variables[name];
+                let from = variables[from];
+                problem_row.add_constraint(
+                    &[(x.0, 1.0), (from.0, -1.0)],
+                    ComparisonOp::Eq,
+                    offset.0 as f64,
+                );
+                problem_col.add_constraint(
+                    &[(x.1, 1.0), (from.1, -1.0)],
+                    ComparisonOp::Eq,
+                    offset.1 as f64,
+                );
+            }
+        }
+    }
+    let result_row = problem_row.solve().expect("unable to solve row problem");
+    let result_col = problem_col.solve().expect("unable to solve col problem");
+    let solution_row = result_row
+        .solution()
+        .expect("unable to find a row solution");
+    let solution_col = result_col
+        .solution()
+        .expect("unable to find a col solution");
+    let x = variables.get("X").expect("Problem should contain X");
+    let value_row = solution_row.var_value(x.0).round();
+    let value_col = solution_col.var_value(x.1).round();
+    format!("{value_row},{value_col}")
+
+    /*let mut locations_map: HashMap<&str, Vec<Location>> = HashMap::new();
     let mut positions_map: HashMap<&str, Position> = HashMap::new();
     for location in data.iter() {
         locations_map
@@ -389,6 +483,7 @@ D is between E and B";
 
     #[test]
     fn test_day_07_part_2() {
-        assert_eq!(day_07_part_2(EXAMPLE), "todo");
+        let example_with_x = EXAMPLE.replace("SHOVEL", "X");
+        assert_eq!(day_07_part_2(&example_with_x), "10185,13797");
     }
 }
