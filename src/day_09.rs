@@ -1,5 +1,7 @@
 /*
     Part 1 looks fine, some work needed.
+
+    Part 2: no ideas, didn't attempt. Came back days later and went straight to the solution thread.
 */
 
 use ndarray::{Array2, s};
@@ -229,6 +231,8 @@ pub fn day_09_part_1(data: &str) -> i64 {
 }
 
 pub fn day_09_part_2(data: &str) -> i64 {
+    let (remaining, _data) = parse_input_data(data).expect("Failed to parse input data");
+    assert_no_data_left(remaining);
     42
 }
 
@@ -269,6 +273,8 @@ L...#...-.
 
     #[test]
     fn test_day_09_part_2() {
-        assert_eq!(day_09_part_2(EXAMPLE_A), 42);
+        assert_eq!(day_09_part_2(EXAMPLE_A), 662985);
+        assert_eq!(day_09_part_2(EXAMPLE_B), 50104);
+        assert_eq!(day_09_part_2(EXAMPLE_C), 2663193);
     }
 }
