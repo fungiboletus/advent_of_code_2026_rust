@@ -2,6 +2,11 @@
     Part 1 looks fine, some work needed.
 
     Part 2: no ideas, didn't attempt. Came back days later and went straight to the solution thread.
+
+    It's a classic advent of code where the problem data is a specific case as a generic
+    solution is very hard. As every time, not a fan. So I will just implement a solution from the
+    solution thread and move on. This is the last problem of the year, because the one I liked least.
+    Maybe I should keep the good problems to the end.
 */
 
 use ndarray::{Array2, s};
@@ -12,12 +17,14 @@ use nom::{
     combinator::{map, value},
     multi::{many1, separated_list1},
 };
+use smallvec::SmallVec;
 use std::fmt;
 
 use crate::utils::assert_no_data_left;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
 enum Tile {
+    #[default]
     Obstruction,
     Damaged,
     Vertical,
@@ -230,10 +237,123 @@ pub fn day_09_part_1(data: &str) -> i64 {
     padded_grid_score(&grid) as i64
 }
 
+fn follow_path(
+    neighbors: &Array2<SmallVec<(usize, usize), 4>>,
+    start: (usize, usize),
+    first: (usize, usize),
+) -> (usize, usize) {
+    let mut previous = start;
+    let mut current = first;
+
+    while neighbors[current].len() == 2 {
+        let next = if neighbors[current][0] == previous {
+            neighbors[current][1]
+        } else {
+            neighbors[current][0]
+        };
+        previous = current;
+        current = next;
+    }
+
+    return current;
+}
+
 pub fn day_09_part_2(data: &str) -> i64 {
-    let (remaining, _data) = parse_input_data(data).expect("Failed to parse input data");
+    let (remaining, data) = parse_input_data(data).expect("Failed to parse input data");
     assert_no_data_left(remaining);
-    42
+
+    let grid = pad(&data);
+
+    let mut neighbors: Array2<SmallVec<(usize, usize), 4>> =
+        Array2::from_shape_fn(grid.dim(), |(row, col)| match grid[(row, col)] {
+            Tile::Obstruction => SmallVec::from([]),
+            Tile::Damaged => SmallVec::from([
+                (row - 1, col),
+                (row, col - 1),
+                (row + 1, col),
+                (row, col + 1),
+            ]),
+            Tile::AboveLeft => SmallVec::from([(row - 1, col), (row, col - 1)]),
+            Tile::AboveRight => SmallVec::from([(row - 1, col), (row, col + 1)]),
+            Tile::BelowLeft => SmallVec::from([(row + 1, col), (row, col - 1)]),
+            Tile::BelowRight => SmallVec::from([(row + 1, col), (row, col + 1)]),
+            Tile::Horizontal => SmallVec::from([(row, col - 1), (row, col + 1)]),
+            Tile::Vertical => SmallVec::from([(row - 1, col), (row + 1, col)]),
+        });
+
+    loop {
+        let mut changed = false;
+        for row in 1..grid.nrows() - 1 {
+            for col in 1..grid.ncols() - 1 {
+                let neighbors_for_position = &neighbors[(row, col)];
+                // already solved
+                if neighbors_for_position.len() == 2 {
+                    continue;
+                }
+
+                let mut candidates: SmallVec<(usize, usize), 4> = SmallVec::new();
+                for neighbor in neighbors_for_position {
+                    if neighbors[*neighbor].contains(&(row, col)) {
+                        candidates.push(*neighbor);
+                    }
+                }
+
+                let mut solved: SmallVec<(usize, usize), 4> = SmallVec::new();
+                for neighbor in &candidates {
+                    if neighbors[*neighbor].len() == 2 {
+                        solved.push(*neighbor);
+                    }
+                }
+
+                if solved.len() == 2 {
+                    candidates = solved;
+                } else if solved.len() == 1 {
+                    let end = follow_path(&neighbors, (row, col), solved[0]);
+                    candidates.retain(|candidate| *candidate != end);
+                }
+
+                if candidates != neighbors[(row, col)] {
+                    neighbors[(row, col)] = candidates;
+                    changed = true;
+                }
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+
+    let mut final_grid: Array2<Tile> = Array2::default(grid.dim());
+    for row in 1..grid.nrows() - 1 {
+        for col in 1..grid.ncols() - 1 {
+            let neighbors_for_position = &neighbors[(row, col)];
+            let neighbors_len = neighbors_for_position.len();
+            if neighbors_len == 0 {
+                final_grid[(row, col)] = Tile::Obstruction;
+                continue;
+            } else if neighbors_len != 2 {
+                panic!("We haven't solved the problem");
+            }
+            let above = neighbors_for_position.contains(&(row - 1, col));
+            let below = neighbors_for_position.contains(&(row + 1, col));
+            let left = neighbors_for_position.contains(&(row, col - 1));
+            let right = neighbors_for_position.contains(&(row, col + 1));
+
+            let new_tile = match (above, below, left, right) {
+                (true, true, false, false) => Tile::Vertical,
+                (false, false, true, true) => Tile::Horizontal,
+                (true, false, true, false) => Tile::AboveLeft,
+                (true, false, false, true) => Tile::AboveRight,
+                (false, true, true, false) => Tile::BelowLeft,
+                (false, true, false, true) => Tile::BelowRight,
+                _ => panic!("Weird configuration"),
+            };
+
+            final_grid[(row, col)] = new_tile;
+        }
+    }
+
+    padded_grid_score(&final_grid) as i64
 }
 
 #[cfg(test)]
